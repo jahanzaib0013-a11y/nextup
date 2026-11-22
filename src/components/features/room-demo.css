@@ -1,0 +1,305 @@
+/* NextUp room demo (Stageshow). Everything scoped under .nx-demo; the kit's
+   own CSS is in @layer stageshow, so these unlayered rules win. */
+
+.nx-demo {
+  text-align: left; /* the hero copy around it is centered */
+  /* The hero's entrance and scroll parallax move this by an ancestor's
+     transform; a lasting layer keeps the text from snapping when they stop */
+  will-change: transform;
+}
+
+/* The page is the ground: no plate, the window bleeds off the bottom */
+.nx-demo .ss-stage {
+  overflow: hidden;
+  background: transparent;
+  --ss-radius-window: 14px;
+}
+
+/* Wide hero: one 48px gutter top and sides (the hero shadow reaches ~48px,
+   so a narrower gutter slices it at the stage edge), ~25% off the bottom */
+.nx-demo .nx-win {
+  position: absolute;
+  top: 48px;
+  left: 48px;
+  width: 864px;
+  height: 560px;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+.nx-demo .nx-body {
+  padding: 16px;
+  background: var(--ss-surface);
+}
+
+.nx-demo .nx-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* NextUp's buttons are pills */
+.nx-demo .ss-button {
+  border-radius: var(--ss-radius-pill);
+}
+
+.nx-demo .nx-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+}
+
+/* --- Player --- */
+
+.nx-demo .nx-video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--ss-well);
+}
+
+/* Absolute, so the image's own size can never push the box (and the row
+   under it) while it loads */
+.nx-demo .nx-video img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nx-demo .nx-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: rgb(255 255 255 / 0.3);
+}
+
+.nx-demo .nx-progress span {
+  display: block;
+  height: 100%;
+  background: var(--ss-accent);
+  /* The video plays through the whole scene */
+  transition: width 9s linear;
+}
+
+/* Reactions float up over the video, as NextUp's FloatingReactions do */
+.nx-demo .nx-reactions {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nx-demo .nx-reaction {
+  --nx-rise: -150px;
+  position: absolute;
+  bottom: 18px;
+  font-size: 28px;
+  line-height: 1;
+  opacity: 0;
+  animation: nx-float 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* A shorter video in the phone column: rise less, so it fades before the top */
+.nx-demo .ss-stage[data-layout='compact'] .nx-reaction {
+  --nx-rise: -80px;
+  font-size: 24px;
+}
+
+@keyframes nx-float {
+  0% { opacity: 0; transform: translateY(12px) scale(0.8); }
+  15% { opacity: 1; transform: translateY(0) scale(1); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(var(--nx-rise)) scale(1); }
+}
+
+.nx-demo .nx-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.nx-demo .nx-now__text {
+  display: grid;
+  gap: 7px;
+}
+
+.nx-demo .nx-now__title {
+  color: var(--ss-text-strong);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nx-demo .nx-react-bar {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  padding: 6px 14px;
+  border: 1px solid var(--ss-line);
+  border-radius: var(--ss-radius-pill);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.nx-demo .nx-desc {
+  display: grid;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+/* --- Queue --- */
+
+.nx-demo .nx-queue__head {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  margin-bottom: 6px;
+}
+
+.nx-demo .nx-queue__title {
+  color: var(--ss-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nx-demo .nx-rest {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+}
+
+.nx-demo .nx-queue__list {
+  position: relative;
+}
+
+/* Each row sits at its slot by a transform and glides when the order
+   changes (examples/reorder) */
+.nx-demo .nx-slot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 60px;
+  /* A lasting layer, so the text doesn't hop as the glide lands */
+  will-change: transform;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tokens only: the row's geometry is the kit's */
+.nx-demo .nx-row {
+  --ss-row-title: 13px;
+  --ss-row-line: 18px;
+}
+
+.nx-demo .nx-row__title {
+  color: var(--ss-text-strong);
+  font-weight: 600;
+}
+
+.nx-demo .nx-thumb {
+  display: block;
+  width: 64px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+/* The vote pill copies the room page: gray at rest, a tangerine tint with a
+   filled thumb once voted. Count text stays dark for contrast */
+.nx-demo .nx-vote {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px; /* even and symmetric, so the 14px thumb sits on whole pixels */
+  border: 1px solid transparent;
+  border-radius: var(--ss-radius-pill);
+  background: var(--ss-ink-1);
+  color: #a16013;
+  will-change: transform;
+  transition: background 0.2s ease, border-color 0.2s ease, scale 0.15s ease;
+}
+
+.nx-demo .nx-vote[data-hover] {
+  background: var(--ss-ink-2);
+}
+
+.nx-demo .nx-vote[data-pressed] {
+  scale: 0.94;
+}
+
+.nx-demo .nx-vote[data-voted] {
+  border-color: rgb(247 148 29 / 0.35);
+  background: rgb(247 148 29 / 0.12);
+}
+
+.nx-demo .nx-vote svg {
+  fill: none;
+}
+
+.nx-demo .nx-vote[data-voted] svg {
+  fill: var(--ss-accent);
+}
+
+.nx-demo .nx-vote__count {
+  color: var(--ss-text-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* --- Compact: the phone column. Video on top, the queue under it --- */
+
+/* Too narrow for a 48px gutter: a quieter shadow that fits a 20px one */
+.nx-demo .ss-stage[data-layout='compact'] .nx-win {
+  top: 20px;
+  left: 20px;
+  width: 318px;
+  height: 520px;
+  box-shadow: var(--ss-shadow-window);
+}
+
+.nx-demo .ss-stage[data-layout='compact'] .nx-body {
+  padding: 12px;
+}
+
+/* The now-playing strip: thumbnail, title, the progress bar under it */
+.nx-demo .nx-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--ss-ink-1);
+}
+
+.nx-demo .nx-mini__text {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+}
+
+.nx-demo .nx-progress--mini {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--ss-ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-demo .nx-progress span,
+  .nx-demo .nx-slot {
+    transition: none;
+  }
+  .nx-demo .nx-reaction {
+    display: none;
+  }
+}

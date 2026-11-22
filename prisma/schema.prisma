@@ -1,0 +1,249 @@
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../app/generated/prisma"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String             @id @default(uuid())
+  email             String             @unique
+  image             String?
+  provider          Provider
+  password          String?
+  createdRooms      Room[]             @relation("RoomCreator")
+  roomMembers       RoomMember[]
+  addedRoomStreams  RoomStream[]
+  roomStreamUpvotes RoomStreamUpvote[]
+  skipVotes         SkipVote[]
+  Streams           Stream[]
+  upvotes           Upvote[]
+  roomMessages      RoomMessage[]
+  roomBans          RoomBan[]
+  createdRoomEvents RoomEvent[]        @relation("RoomEventCreator")
+  roomFollows       RoomFollow[]
+  roomPurchases     RoomPurchase[]
+}
+
+model Stream {
+  id          String       @id @default(uuid())
+  type        StreamType
+  active      Boolean      @default(true)
+  UserId      String
+  url         String
+  extractedId String
+  bigImg      String       @default("")
+  smallImg    String       @default("")
+  title       String       @default("")
+  roomStreams RoomStream[]
+  user        User         @relation(fields: [UserId], references: [id])
+  upvotes     Upvote[]
+}
+
+model Upvote {
+  id       String @id @default(uuid())
+  UserId   String
+  StreamId String
+  Stream   Stream @relation(fields: [StreamId], references: [id])
+  user     User   @relation(fields: [UserId], references: [id])
+
+  @@unique([UserId, StreamId])
+}
+
+model Room {
+  id              String         @id @default(uuid())
+  name            String
+  description     String?
+  isPublic        Boolean        @default(true)
+  isLocked        Boolean        @default(false)
+  isPaid          Boolean        @default(false)
+  priceAmount     Int?
+  currency        String         @default("PKR")
+  creatorId       String
+  currentStreamId String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  isPlaying       Boolean        @default(false)
+  lastSyncTime    DateTime?
+  lastHostSeenAt  DateTime?
+  playbackTime    Float?
+  creator         User           @relation("RoomCreator", fields: [creatorId], references: [id])
+  currentStream   RoomStream?    @relation("CurrentStream", fields: [currentStreamId], references: [id])
+  members         RoomMember[]
+  streams         RoomStream[]   @relation("RoomStreams")
+  messages        RoomMessage[]
+  bans            RoomBan[]
+  events          RoomEvent[]
+  followers       RoomFollow[]
+  purchases       RoomPurchase[]
+
+  @@index([isPublic])
+  @@index([creatorId])
+}
+
+model RoomMember {
+  id             String         @id @default(uuid())
+  roomId         String
+  userId         String
+  role           RoomMemberRole @default(MEMBER)
+  isMuted        Boolean        @default(false)
+  isVoiceAllowed Boolean        @default(false)
+  joinedAt       DateTime       @default(now())
+  room           Room           @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([roomId])
+  @@index([userId])
+}
+
+model RoomStream {
+  id              String             @id @default(uuid())
+  roomId          String
+  streamId        String
+  addedById       String
+  addedAt         DateTime           @default(now())
+  order           Int                @default(0)
+  customThumbnail String?
+  currentInRooms  Room[]             @relation("CurrentStream")
+  addedBy         User               @relation(fields: [addedById], references: [id])
+  room            Room               @relation("RoomStreams", fields: [roomId], references: [id], onDelete: Cascade)
+  stream          Stream             @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  upvotes         RoomStreamUpvote[]
+  skipVotes       SkipVote[]
+
+  @@unique([roomId, streamId])
+  @@index([roomId])
+  @@index([streamId])
+}
+
+model RoomStreamUpvote {
+  id           String     @id @default(uuid())
+  roomStreamId String
+  userId       String
+  createdAt    DateTime   @default(now())
+  roomStream   RoomStream @relation(fields: [roomStreamId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomStreamId, userId])
+  @@index([roomStreamId])
+  @@index([userId])
+}
+
+model SkipVote {
+  id           String     @id @default(uuid())
+  roomStreamId String
+  userId       String
+  createdAt    DateTime   @default(now())
+  roomStream   RoomStream @relation(fields: [roomStreamId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomStreamId, userId])
+  @@index([roomStreamId])
+  @@index([userId])
+}
+
+enum StreamType {
+  Spotify
+  Youtube
+}
+
+enum Provider {
+  Google
+  Email
+}
+
+model RoomMessage {
+  id        String   @id @default(uuid())
+  roomId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+  @@index([userId])
+}
+
+model RoomBan {
+  id        String   @id @default(uuid())
+  roomId    String
+  userId    String
+  createdAt DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([roomId])
+  @@index([userId])
+}
+
+enum RoomMemberRole {
+  CREATOR
+  MEMBER
+}
+
+model RoomEvent {
+  id               String   @id @default(uuid())
+  roomId           String
+  title            String
+  description      String?
+  scheduledAt      DateTime
+  createdById      String
+  createdAt        DateTime @default(now())
+  videoUrl         String?
+  videoTitle       String?
+  videoExtractedId String?
+  videoThumbnail   String?
+  room             Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  createdBy        User     @relation("RoomEventCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([roomId, scheduledAt])
+  @@index([createdById])
+}
+
+model RoomFollow {
+  id        String   @id @default(uuid())
+  roomId    String
+  userId    String
+  createdAt DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([roomId])
+  @@index([userId])
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model RoomPurchase {
+  id                String        @id @default(uuid())
+  roomId            String
+  userId            String
+  amount            Int
+  currency          String        @default("PKR")
+  status            PaymentStatus @default(PENDING)
+  provider          String        @default("SWICH")
+  providerOrderId   String?
+  providerPaymentId String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  room              Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([roomId])
+  @@index([userId])
+  @@index([status])
+}
