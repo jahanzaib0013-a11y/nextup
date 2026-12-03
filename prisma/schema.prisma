@@ -234,7 +234,7 @@ model RoomPurchase {
   amount            Int
   currency          String        @default("PKR")
   status            PaymentStatus @default(PENDING)
-  provider          String        @default("SWICH")
+  provider          String        @default("SAFEPAY")
   providerOrderId   String?
   providerPaymentId String?
   createdAt         DateTime      @default(now())

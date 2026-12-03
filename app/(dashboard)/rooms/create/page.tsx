@@ -354,7 +354,7 @@ export default function CreateRoomPage() {
                           />
                           <div className={`flex-1 ${formData.isPaid ? 'text-gray-900' : 'text-gray-500'}`}>
                             <div className="font-medium">Paid Room (One-time access)</div>
-                            <div className="text-sm">Users pay once via Swich to unlock this room</div>
+                            <div className="text-sm">Users pay once via Safepay to unlock this room</div>
                           </div>
                           {formData.isPaid && <div className="w-4 h-4 bg-brand rounded-full border-2 border-brand/40"></div>}
                         </label>

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useSession } from 'next-auth/react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { Appbar, useToast } from '@/src/components';
-import { ThumbsUp, Loader2, Plus, Users, LogOut, Search, X, Play, Link2, Crown, Eye, Send, Lock, Unlock, MicOff, Mic, Ban, Trash2, MessageSquare, Calendar, Bell, BellOff, Copy, Volume2, Volume1, VolumeX, SkipForward, Clock, ImagePlus, Pencil } from 'lucide-react';
+import { ThumbsUp, Loader2, Plus, Users, LogOut, Search, X, Play, Link2, Crown, Eye, Send, Lock, Unlock, MicOff, Mic, Ban, Trash2, MessageSquare, Calendar, Bell, BellOff, Copy, Volume2, Volume1, VolumeX, SkipForward, Clock, ImagePlus, Pencil, CreditCard, Smartphone, QrCode } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { YouTubePlayer } from '@/src/types';
 import { PlayerState, type YouTubeVideo } from '@/src/types/youtube';
@@ -208,7 +208,26 @@ export default function RoomPage() {
   const [isJoining, setIsJoining] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
+  const [paymentIntent, setPaymentIntent] = useState<'CYBERSOURCE' | 'RAAST'>('CYBERSOURCE');
+  const [raastUnavailable, setRaastUnavailable] = useState(false);
   const [upvotedStreams, setUpvotedStreams] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!userId || !room?.requiresPurchase || room.accessGranted) return;
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetch('/api/payments/safepay/capabilities', { credentials: 'include' });
+        if (!res.ok) return;
+        const payload = await res.json().catch(() => ({}));
+        const capabilities = (payload?.data ?? payload)?.capabilities as Record<string, unknown> | undefined;
+        if (active && capabilities?.RAAST === false) setRaastUnavailable(true);
+      } catch {
+        // Keep the option visible; the purchase route returns a clear error if selected.
+      }
+    })();
+    return () => { active = false; };
+  }, [userId, room?.requiresPurchase, room?.accessGranted]);
   const [isUpvoting, setIsUpvoting] = useState<string | null>(null);
   const [showAddStream, setShowAddStream] = useState(false);
   const [showInviteOptions, setShowInviteOptions] = useState(false);
@@ -638,8 +657,12 @@ export default function RoomPage() {
       if (data?.userId === userId) { addToast('You were banned from this room', 'info'); router.push('/rooms'); } else { fetchRoom(); }
     },
     onHostPresenceLeave: (data) => {
-      const currentHostId = room?.creator.id;
+      // Use the ref rather than the `room` closure so a presence event that
+      // arrives before a re-render still sees the current membership state.
+      const currentRoom = roomStateRef.current;
+      const currentHostId = currentRoom?.creator.id;
       if (!roomId || !userId || !currentHostId) return;
+      if (!currentRoom?.members.some((m) => m.userId === userId)) return;
       if (data.clientId !== currentHostId || currentHostId === userId) return;
       void (async () => {
         // Host presence leave can be transient during refresh/reconnect. Wait and recheck
@@ -647,6 +670,7 @@ export default function RoomPage() {
         await new Promise((resolve) => setTimeout(resolve, 8000));
         const latest = await fetchRoom();
         if (!latest || !userId) return;
+        if (!latest.members.some((m) => m.userId === userId)) return;
         if (latest.creator.id === userId) return;
         const hostStillMember = latest.members.some((m) => m.userId === latest.creator.id);
         const lastSeen = latest.lastHostSeenAt || latest.lastSyncTime || null;
@@ -679,6 +703,9 @@ export default function RoomPage() {
       }
 
       const data = await response.json();
+      // Keep this ref in sync immediately so membership-dependent handlers
+      // (host claim, presence leave) never act on a stale snapshot.
+      roomStateRef.current = data;
       setRoom(data);
       serverLog(`Room Loaded: ${data.id} | Creator: ${data.creator.id} | MyId: ${userId} | isCreator: ${data.creator.id === userId}`);
       setError(null);
@@ -1020,18 +1047,25 @@ export default function RoomPage() {
     }
   };
 
-  const handlePurchaseAccess = async () => {
+  const handlePurchaseAccess = async (intent: 'CYBERSOURCE' | 'RAAST' = paymentIntent) => {
     if (!roomId) return;
     try {
       setIsPurchasing(true);
       const res = await fetch(`/api/rooms/${roomId}/purchase`, {
         method: 'POST',
         credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ intent }),
       });
       const data = await res.json().catch(() => ({}));
       const result = data?.data || data;
       if (!res.ok) {
-        throw new Error(getApiErrorMessage(res, data, 'Failed to start payment'));
+        const message = getApiErrorMessage(res, data, 'Failed to start payment');
+        if (intent === 'RAAST' && /raast is not enabled/i.test(message)) {
+          setRaastUnavailable(true);
+          setPaymentIntent('CYBERSOURCE');
+        }
+        throw new Error(message);
       }
       if (result?.alreadyPurchased) {
         addToast('You already have access to this room.', 'success');
@@ -1244,6 +1278,10 @@ export default function RoomPage() {
   const handleClaimHost = async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent === true;
     if (!roomId || autoClaimInFlightRef.current) return;
+    // Auto-claim can be triggered by presence events or the inactivity timer
+    // before a viewer has joined. The API requires membership, so never call it
+    // for someone who is not in the room.
+    if (!roomStateRef.current?.members.some((m) => m.userId === userId)) return;
     try {
       autoClaimInFlightRef.current = true;
       setIsClaimingHost(true);
@@ -1431,7 +1469,9 @@ export default function RoomPage() {
   };
 
   useEffect(() => {
-    if (!roomId || !userId || isRoomCreator) return;
+    // Viewers who never joined must not attempt to claim host; the API
+    // rejects them and the timer would keep logging the same 403.
+    if (!roomId || !userId || isRoomCreator || !isRoomMember) return;
 
     const HOST_INACTIVE_MS = 90_000;
     const CHECK_INTERVAL_MS = 12_000;
@@ -1440,6 +1480,7 @@ export default function RoomPage() {
       if (autoClaimInFlightRef.current) return;
       const latest = await fetchRoom();
       if (!latest || !userId || latest.creator.id === userId) return;
+      if (!latest.members.some((m) => m.userId === userId)) return;
       const hostStillMember = latest.members.some((m) => m.userId === latest.creator.id);
       const lastSeen = latest.lastHostSeenAt || latest.lastSyncTime || null;
       // Do not treat missing heartbeat/sync timestamps as infinite inactivity while the host
@@ -1458,7 +1499,7 @@ export default function RoomPage() {
       clearInterval(interval);
       clearTimeout(timeout);
     };
-  }, [roomId, userId, isRoomCreator, fetchRoom]);
+  }, [roomId, userId, isRoomCreator, isRoomMember, fetchRoom]);
 
   useEffect(() => {
     if (!roomId || !isRoomCreator) return;
@@ -2022,14 +2063,58 @@ export default function RoomPage() {
                 Sign in to purchase
               </a>
             ) : (
-              <button
-                onClick={handlePurchaseAccess}
-                disabled={isPurchasing}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand hover:bg-brand-dark text-brand-ink rounded-full font-semibold disabled:opacity-50"
-              >
-                {isPurchasing ? <Loader2 size={18} className="animate-spin" /> : null}
-                {isPurchasing ? 'Redirecting to payment...' : 'Pay & Unlock Room'}
-              </button>
+              <div className="space-y-4 text-left">
+                <div role="radiogroup" aria-label="Payment method" className="space-y-2">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={paymentIntent === 'CYBERSOURCE'}
+                    onClick={() => setPaymentIntent('CYBERSOURCE')}
+                    className={`w-full min-h-[44px] flex items-start gap-3 rounded-xl border p-3 transition focus:outline-none focus:ring-2 focus:ring-brand ${
+                      paymentIntent === 'CYBERSOURCE' ? 'border-brand bg-brand/5' : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <CreditCard size={20} className="mt-0.5 text-brand shrink-0" aria-hidden="true" />
+                    <span>
+                      <span className="block font-semibold text-gray-900">Card, Google Pay & local wallets</span>
+                      <span className="block text-xs text-gray-600">Visa, Mastercard, Google Pay and wallets enabled on your Safepay account.</span>
+                    </span>
+                  </button>
+
+                  {!raastUnavailable && (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={paymentIntent === 'RAAST'}
+                      onClick={() => setPaymentIntent('RAAST')}
+                      className={`w-full min-h-[44px] flex items-start gap-3 rounded-xl border p-3 transition focus:outline-none focus:ring-2 focus:ring-brand ${
+                        paymentIntent === 'RAAST' ? 'border-brand bg-brand/5' : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                    >
+                      <QrCode size={20} className="mt-0.5 text-brand shrink-0" aria-hidden="true" />
+                      <span>
+                        <span className="block font-semibold text-gray-900 flex items-center gap-1.5">
+                          Raast / bank app <Smartphone size={14} aria-hidden="true" />
+                        </span>
+                        <span className="block text-xs text-gray-600">Pay by QR or Request to Pay, if enabled for this Safepay account.</span>
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {raastUnavailable && (
+                  <p className="text-sm text-gray-600">Raast is not enabled on this Safepay account. Card and wallet payments are still available.</p>
+                )}
+
+                <button
+                  onClick={() => void handlePurchaseAccess()}
+                  disabled={isPurchasing}
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand hover:bg-brand-dark text-brand-ink rounded-full font-semibold disabled:opacity-50"
+                >
+                  {isPurchasing ? <Loader2 size={18} className="animate-spin" /> : null}
+                  {isPurchasing ? 'Redirecting to payment...' : 'Pay & Unlock Room'}
+                </button>
+              </div>
             )}
             {room.purchaseStatus === 'PENDING' && (
               <p className="text-sm text-amber-700 mt-4">A payment is pending. If you already paid, wait a moment and refresh.</p>
