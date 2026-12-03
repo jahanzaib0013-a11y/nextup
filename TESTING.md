@@ -4,7 +4,7 @@
 
 1. **Start the development server:**
    ```bash
-   npm run dev
+   pnpm run dev
    ```
 
 2. **Access Swagger UI (Interactive Testing):**
@@ -21,7 +21,7 @@
 
 ### Method 1: Swagger UI (Recommended - Easiest)
 
-1. Start the server: `npm run dev`
+1. Start the server: `pnpm run dev`
 2. Go to: http://localhost:3000/docs
 3. Click on any endpoint to expand it
 4. Click "Try it out"
@@ -100,7 +100,7 @@ curl -X POST http://localhost:3000/api/streams/downvote \
 
 Run the automated test script:
 ```bash
-npm run test:api
+pnpm run test:api
 ```
 
 ---
@@ -115,10 +115,10 @@ Before testing, you need a user in the database. You can:
 1. Go to http://localhost:3000
 2. Click "Sign In" with Google
 3. This will create a user in the database
-4. Get the user ID from Prisma Studio: `npm run db:studio`
+4. Get the user ID from Prisma Studio: `pnpm run db:studio`
 
 **Option B: Create user manually via Prisma Studio**
-1. Run: `npm run db:studio`
+1. Run: `pnpm run db:studio`
 2. Go to http://localhost:5555
 3. Click on "User" table
 4. Click "Add record"
@@ -129,7 +129,7 @@ Before testing, you need a user in the database. You can:
 
 **Using Prisma Studio:**
 ```bash
-npm run db:studio
+pnpm run db:studio
 ```
 - Open http://localhost:5555
 - Click on "User" table
@@ -137,7 +137,7 @@ npm run db:studio
 
 **Using Database Query:**
 ```bash
-npx prisma studio
+pnpm exec prisma studio
 ```
 
 ---
@@ -172,7 +172,7 @@ npx prisma studio
 
 1. **Start the server:**
    ```bash
-   npm run dev
+   pnpm run dev
    ```
 
 2. **Create a user** (via browser sign-in or Prisma Studio)
@@ -223,7 +223,7 @@ npx prisma studio
 ### Database connection issues
 - Check your `.env` file has `DATABASE_URL`
 - Verify the database is accessible
-- Run `npm run db:generate` if Prisma client is missing
+- Run `pnpm run db:generate` if Prisma client is missing
 
 ---
 
@@ -231,16 +231,16 @@ npx prisma studio
 
 ```bash
 # Start dev server
-npm run dev
+pnpm run dev
 
 # View database in browser
-npm run db:studio
+pnpm run db:studio
 
 # Generate Prisma client
-npm run db:generate
+pnpm run db:generate
 
 # Run migrations
-npm run db:migrate
+pnpm run db:migrate
 
 # Check API docs
 curl http://localhost:3000/api/docs
@@ -252,7 +252,7 @@ curl http://localhost:3000/api/docs
 
 1. **Start the development server:**
    ```bash
-   npm run dev
+   pnpm run dev
    ```
 
 2. **Access Swagger UI (Interactive Testing):**
@@ -269,7 +269,7 @@ curl http://localhost:3000/api/docs
 
 ### Method 1: Swagger UI (Recommended - Easiest)
 
-1. Start the server: `npm run dev`
+1. Start the server: `pnpm run dev`
 2. Go to: http://localhost:3000/docs
 3. Click on any endpoint to expand it
 4. Click "Try it out"
@@ -348,7 +348,7 @@ curl -X POST http://localhost:3000/api/streams/downvote \
 
 Run the automated test script:
 ```bash
-npm run test:api
+pnpm run test:api
 ```
 
 ---
@@ -363,10 +363,10 @@ Before testing, you need a user in the database. You can:
 1. Go to http://localhost:3000
 2. Click "Sign In" with Google
 3. This will create a user in the database
-4. Get the user ID from Prisma Studio: `npm run db:studio`
+4. Get the user ID from Prisma Studio: `pnpm run db:studio`
 
 **Option B: Create user manually via Prisma Studio**
-1. Run: `npm run db:studio`
+1. Run: `pnpm run db:studio`
 2. Go to http://localhost:5555
 3. Click on "User" table
 4. Click "Add record"
@@ -377,7 +377,7 @@ Before testing, you need a user in the database. You can:
 
 **Using Prisma Studio:**
 ```bash
-npm run db:studio
+pnpm run db:studio
 ```
 - Open http://localhost:5555
 - Click on "User" table
@@ -385,7 +385,7 @@ npm run db:studio
 
 **Using Database Query:**
 ```bash
-npx prisma studio
+pnpm exec prisma studio
 ```
 
 ---
@@ -420,7 +420,7 @@ npx prisma studio
 
 1. **Start the server:**
    ```bash
-   npm run dev
+   pnpm run dev
    ```
 
 2. **Create a user** (via browser sign-in or Prisma Studio)
@@ -471,7 +471,7 @@ npx prisma studio
 ### Database connection issues
 - Check your `.env` file has `DATABASE_URL`
 - Verify the database is accessible
-- Run `npm run db:generate` if Prisma client is missing
+- Run `pnpm run db:generate` if Prisma client is missing
 
 ---
 
@@ -479,16 +479,16 @@ npx prisma studio
 
 ```bash
 # Start dev server
-npm run dev
+pnpm run dev
 
 # View database in browser
-npm run db:studio
+pnpm run db:studio
 
 # Generate Prisma client
-npm run db:generate
+pnpm run db:generate
 
 # Run migrations
-npm run db:migrate
+pnpm run db:migrate
 
 # Check API docs
 curl http://localhost:3000/api/docs

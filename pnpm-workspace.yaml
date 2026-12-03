@@ -1,0 +1,7 @@
+# pnpm 10 skips dependency install scripts unless they are listed here.
+# Prisma needs its install scripts to download its engines and generate the client.
+onlyBuiltDependencies:
+  - '@prisma/client'
+  - '@prisma/engines'
+  - prisma
+  - unrs-resolver

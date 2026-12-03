@@ -55,8 +55,8 @@ NEXT_PUBLIC_ABLY_API_KEY_TEST=test-key
 4. Framework Preset: Next.js
 5. Root Directory: `./`
 6. Branch: Select `develop` as production branch
-7. Build Command: `npm run build` (automatically includes Prisma generate)
-8. Install Command: `npm ci`
+7. Build Command: `pnpm run build` (automatically includes Prisma generate)
+8. Install Command: `pnpm install --frozen-lockfile`
 9. Output Directory: `.next`
 
 **Project 2: Production Environment**
@@ -66,8 +66,8 @@ NEXT_PUBLIC_ABLY_API_KEY_TEST=test-key
 4. Framework Preset: Next.js
 5. Root Directory: `./`
 6. Branch: Select `main` as production branch
-7. Build Command: `npm run build`
-8. Install Command: `npm ci`
+7. Build Command: `pnpm run build`
+8. Install Command: `pnpm install --frozen-lockfile`
 9. Output Directory: `.next`
 
 ### 4. Environment Variables in Vercel
@@ -113,13 +113,13 @@ prisma generate && prisma migrate deploy && next build
 
 Or set up a Post-Deploy hook in Vercel that runs:
 ```bash
-npx prisma migrate deploy
+pnpm exec prisma migrate deploy
 ```
 
 #### Option B: Manual
 SSH into your Vercel deployment and run:
 ```bash
-npx prisma migrate deploy
+pnpm exec prisma migrate deploy
 ```
 
 ### 6. Workflow Overview
@@ -217,16 +217,16 @@ git push origin main
 
 ```bash
 # Generate Prisma Client
-npm run db:generate
+pnpm run db:generate
 
 # Run database migrations
-npm run db:migrate
+pnpm run db:migrate
 
 # Push schema changes (development only)
-npm run db:push
+pnpm run db:push
 
 # Local build test
-npm run build
+pnpm run build
 
 # Check deployment status
 # Visit: https://vercel.com/dashboard
@@ -254,4 +254,4 @@ YOUTUBE_API_KEY="your-youtube-api-key"
 
 - Check GitHub Actions logs: Repository → Actions tab
 - Check Vercel deployment logs: Vercel Dashboard → Project → Deployments
-- Review Prisma migration status: `npx prisma migrate status`
+- Review Prisma migration status: `pnpm exec prisma migrate status`
