@@ -14,26 +14,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Generate Prisma Client
-        run: npx prisma generate
+        run: pnpm exec prisma generate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL_TEST || 'postgresql://user:pass@localhost:5432/test' }}
 
       - name: Run linter
-        run: npm run lint
+        run: pnpm run lint
         continue-on-error: true
 
       - name: Run tests
-        run: npm run test || true
+        run: pnpm run test || true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL_TEST || 'postgresql://user:pass@localhost:5432/test' }}
           NEXTAUTH_SECRET: test-secret
@@ -41,7 +44,7 @@ jobs:
         continue-on-error: true
 
       - name: Build project
-        run: npm run build
+        run: pnpm run build
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL_TEST || 'postgresql://user:pass@localhost:5432/test' }}
           NEXTAUTH_SECRET: test-secret

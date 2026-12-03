@@ -96,12 +96,12 @@ docker run -p 5432:5432 -e POSTGRES_PASSWORD=randompassword -e POSTGRES_USER=pos
 
 2. **Run Prisma migrations:**
    ```bash
-   npx prisma migrate dev
+   pnpm exec prisma migrate dev
    ```
 
 3. **Generate Prisma Client:**
    ```bash
-   npx prisma generate
+   pnpm exec prisma generate
    ```
 
 ### Development Server
@@ -109,7 +109,7 @@ docker run -p 5432:5432 -e POSTGRES_PASSWORD=randompassword -e POSTGRES_USER=pos
 First, run the development server:
 
 ```bash
-npm run dev
+pnpm run dev
 # or
 yarn dev
 # or
